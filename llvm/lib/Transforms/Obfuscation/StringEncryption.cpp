@@ -138,11 +138,11 @@ bool StringEncryption::runOnModule(Module &M) {
       const uint8_t CurrentPlainChar = Entry->Data[i];
       Entry->Data[i] ^= CurrentKey;
       if ((KeyIndex * CurrentKey) % 2 == 0) {
-        Entry->Data[i] = ~Entry->Data[i];
+        Entry->Data[i] = Entry->Data[i] ^ 0x55; 
         Entry->Data[i] ^= CurrentKey;
         Entry->Data[i] = Entry->Data[i] - LastPlainChar;
       } else {
-        Entry->Data[i] = -Entry->Data[i];
+        Entry->Data[i] = Entry->Data[i] ^ 0xAA;
         Entry->Data[i] ^= CurrentKey;
         Entry->Data[i] = Entry->Data[i] + LastPlainChar;
       }
@@ -321,14 +321,14 @@ Function *StringEncryption::buildDecryptFunction(Module *M, const StringEncrypti
   IRB.SetInsertPoint(LoopBr0);
   Value *DecChar0 = IRB.CreateAdd(EncChar, LastDecrypted);
   DecChar0 = IRB.CreateXor(DecChar0, KeyChar);
-  DecChar0 = IRB.CreateNot(DecChar0);
+  DecChar0 = IRB.CreateXor(DecChar0, ConstantInt::get(Type::getInt8Ty(Ctx), 0x55));
   IRB.CreateBr(LoopEnd);
 
   // Loop1 Start - %2 == 1;
   IRB.SetInsertPoint(LoopBr1);
   Value *DecChar1 = IRB.CreateSub(EncChar, LastDecrypted);
   DecChar1 = IRB.CreateXor(DecChar1, KeyChar);
-  DecChar1 = IRB.CreateNeg(DecChar1);
+  DecChar1 = IRB.CreateXor(DecChar1, ConstantInt::get(Type::getInt8Ty(Ctx), 0xAA));
   IRB.CreateBr(LoopEnd);
 
   // LoopEnd and finally decrypt current char
